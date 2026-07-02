@@ -1,0 +1,983 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexio</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#4A3AFF">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Urbanist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EEF0F7; --surface:#FFFFFF; --ink:#16172B; --muted:#6A6F86;
+    --line:#E4E7F1; --brand:#4A3AFF; --brand-soft:#ECEAFF; --brand-ink:#2A1FB0;
+    --coral:#FF6B5C; --coral-soft:#FFE9E6; --emerald:#10B488; --emerald-soft:#DBF6EE;
+    --amber:#F0A92B; --amber-soft:#FCEFD6;
+    --shadow:0 1px 2px rgba(22,23,43,.04), 0 8px 24px -8px rgba(22,23,43,.12);
+    --shadow-lg:0 20px 60px -16px rgba(40,31,176,.28);
+    --r:20px;
+    --disp:'Space Grotesk',system-ui,sans-serif;
+    --body:'Urbanist',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:var(--body); background:var(--bg); color:var(--ink);
+    -webkit-font-smoothing:antialiased; line-height:1.5;
+    background-image:radial-gradient(circle at 12% -5%, #E6E3FF 0%, transparent 42%),
+                     radial-gradient(circle at 95% 0%, #FFE7E3 0%, transparent 38%);
+    background-attachment:fixed;
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .app{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;
+       padding:0 18px calc(96px + env(safe-area-inset-bottom)) 18px}
+
+  /* ---------- header ---------- */
+  header{padding:26px 4px 14px;display:flex;align-items:center;justify-content:space-between}
+  .brand{display:flex;align-items:center;gap:11px}
+  .mark{width:38px;height:38px;border-radius:11px;background:var(--brand);
+        display:grid;place-items:center;box-shadow:0 6px 16px -4px rgba(74,58,255,.5);
+        position:relative;overflow:hidden}
+  .mark::after{content:"";position:absolute;inset:0;background:linear-gradient(140deg,rgba(255,255,255,.35),transparent 55%)}
+  .mark span{font-family:var(--disp);font-weight:700;color:#fff;font-size:20px;z-index:1;line-height:1}
+  .brand h1{font-family:var(--disp);font-size:21px;font-weight:700;letter-spacing:-.5px}
+  .brand p{font-size:11.5px;color:var(--muted);font-weight:600;letter-spacing:.2px;margin-top:-1px}
+  .streak{display:flex;align-items:center;gap:6px;background:var(--surface);
+          border:1px solid var(--line);padding:8px 13px;border-radius:99px;box-shadow:var(--shadow);
+          font-family:var(--disp);font-weight:600;font-size:15px}
+  .streak .fire{font-size:16px;filter:saturate(1.2)}
+  .streak.dim{opacity:.55}
+
+  /* ---------- generic card ---------- */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+  .eyebrow{font-family:var(--disp);font-size:11px;font-weight:600;letter-spacing:1.4px;
+           text-transform:uppercase;color:var(--muted)}
+
+  /* level selector */
+  .seg{display:flex;gap:5px;background:var(--surface);border:1px solid var(--line);
+       border-radius:14px;padding:5px;box-shadow:var(--shadow)}
+  .seg button{flex:1;border:none;background:none;cursor:pointer;padding:10px 4px;border-radius:10px;
+       font-family:var(--disp);font-weight:600;font-size:14px;color:var(--muted);transition:all .15s;line-height:1.1}
+  .seg button small{display:block;font-size:9.5px;font-weight:600;opacity:.8;margin-top:2px;letter-spacing:.2px}
+  .seg button.on{background:var(--brand);color:#fff;box-shadow:0 4px 12px -3px rgba(74,58,255,.5)}
+  .seg-cap{font-size:11.5px;color:var(--muted);font-weight:600;margin:0 4px 8px;text-align:center}
+
+  /* ---------- TODAY view ---------- */
+  .hello{padding:18px 6px 12px}
+  .hello h2{font-family:var(--disp);font-size:27px;font-weight:700;letter-spacing:-.8px;line-height:1.1}
+  .hello p{color:var(--muted);font-weight:500;margin-top:5px;font-size:14.5px}
+
+  .deck-cta{padding:24px;border-radius:24px;color:#fff;position:relative;overflow:hidden;
+            background:linear-gradient(135deg,#5446FF 0%,#3A2BE0 60%,#2D1FB8 100%);
+            box-shadow:var(--shadow-lg);margin-top:6px}
+  .deck-cta::before{content:"";position:absolute;width:220px;height:220px;right:-70px;top:-90px;
+            border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.18),transparent 70%)}
+  .deck-cta .eyebrow{color:rgba(255,255,255,.7)}
+  .deck-num{font-family:var(--disp);font-size:58px;font-weight:700;line-height:.95;margin:8px 0 2px;letter-spacing:-2px}
+  .deck-sub{font-weight:600;opacity:.9;font-size:14px}
+  .deck-split{display:flex;gap:8px;margin-top:16px}
+  .pill{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.18);
+        padding:7px 12px;border-radius:99px;font-size:12.5px;font-weight:600;backdrop-filter:blur(4px)}
+  .start-btn{margin-top:20px;width:100%;border:none;cursor:pointer;font-family:var(--disp);
+        background:#fff;color:var(--brand-ink);font-weight:700;font-size:16px;padding:15px;
+        border-radius:14px;transition:transform .15s,box-shadow .15s;box-shadow:0 8px 20px -6px rgba(0,0,0,.3)}
+  .start-btn:hover{transform:translateY(-2px)}
+  .start-btn:active{transform:translateY(0)}
+  .start-btn:disabled{opacity:.5;cursor:default;transform:none}
+
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  .stat{padding:16px 16px 15px}
+  .stat .k{font-family:var(--disp);font-size:30px;font-weight:700;letter-spacing:-1px;line-height:1}
+  .stat .l{color:var(--muted);font-size:12.5px;font-weight:600;margin-top:3px}
+  .stat .ic{font-size:17px;margin-bottom:9px;display:block}
+
+  /* memory pipeline (signature) */
+  .pipe{margin-top:14px;padding:18px 16px 16px}
+  .pipe-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+  .pipe-head h3{font-family:var(--disp);font-size:15px;font-weight:600}
+  .pipe-head span{font-size:12px;color:var(--muted);font-weight:600}
+  .boxes{display:flex;gap:7px;align-items:flex-end;height:84px}
+  .boxcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;justify-content:flex-end}
+  .bar{width:100%;border-radius:8px 8px 5px 5px;min-height:5px;transition:height .6s cubic-bezier(.2,.8,.2,1);
+       display:flex;align-items:flex-start;justify-content:center;padding-top:6px}
+  .bar b{font-family:var(--disp);font-size:13px;font-weight:700;color:#fff;line-height:1}
+  .boxcol small{font-size:10px;color:var(--muted);font-weight:600;text-align:center;line-height:1.15}
+
+  /* ---------- STUDY view ---------- */
+  .study{flex:1;display:flex;flex-direction:column;padding-top:6px}
+  .study-top{display:flex;align-items:center;gap:12px;padding:10px 2px 18px}
+  .icon-btn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface);
+            cursor:pointer;font-size:18px;color:var(--ink);display:grid;place-items:center;box-shadow:var(--shadow)}
+  .progress{flex:1;height:9px;border-radius:99px;background:var(--line);overflow:hidden}
+  .progress i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),#7A6BFF);
+              border-radius:99px;transition:width .4s ease}
+  .count{font-family:var(--disp);font-weight:600;font-size:14px;color:var(--muted);min-width:42px;text-align:right}
+
+  .flip{perspective:1600px;height:clamp(380px,58vh,520px);margin-bottom:18px}
+  .flip-inner{position:relative;width:100%;height:100%;transition:transform .55s cubic-bezier(.4,.2,.2,1);
+              transform-style:preserve-3d}
+  .flip.flipped .flip-inner{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+        border-radius:24px;padding:30px 26px;display:flex;flex-direction:column;
+        border:1px solid var(--line);box-shadow:var(--shadow-lg);background:var(--surface)}
+  .face.back{transform:rotateY(180deg);background:linear-gradient(160deg,#fff,#FAF9FF)}
+  .face.front{cursor:pointer}
+
+  .face-top{display:flex;justify-content:space-between;align-items:center}
+  .pos{font-size:12px;font-weight:700;color:var(--brand);background:var(--brand-soft);
+       padding:5px 11px;border-radius:99px;font-family:var(--disp);letter-spacing:.3px}
+  .boxtag{font-size:11px;font-weight:600;color:var(--muted)}
+  .front-mid{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+  .word{font-family:var(--disp);font-size:42px;font-weight:700;letter-spacing:-1.5px;line-height:1.05}
+  .ipa{color:var(--muted);font-weight:500;margin-top:10px;font-size:15px}
+  .pron{color:var(--brand);font-weight:600;margin-top:14px;font-size:17px;letter-spacing:.4px;
+        background:var(--brand-soft);padding:6px 14px;border-radius:99px}
+  .hint{margin-top:auto;text-align:center;color:var(--muted);font-size:13px;font-weight:600;
+        display:flex;align-items:center;justify-content:center;gap:6px}
+  .tapdot{width:6px;height:6px;border-radius:50%;background:var(--brand);animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{opacity:.3;transform:scale(1)}50%{opacity:1;transform:scale(1.5)}}
+
+  .back .tr{font-family:var(--disp);font-size:30px;font-weight:700;letter-spacing:-.8px;margin-top:18px;color:var(--brand-ink)}
+  .back .word-sm{font-size:15px;color:var(--muted);font-weight:600;margin-top:2px}
+  .ex{margin-top:auto;padding-top:18px;border-top:1px dashed var(--line)}
+  .ex .en{font-size:16px;font-weight:600;line-height:1.5}
+  .ex .en em{color:var(--brand);font-style:normal;font-weight:700;background:var(--brand-soft);
+             padding:0 4px;border-radius:5px}
+  .ex .tr2{font-size:14px;color:var(--muted);font-weight:500;margin-top:7px;line-height:1.5}
+
+  .rate{display:grid;grid-template-columns:1fr 1fr;gap:11px;min-height:62px}
+  .rate button{border:none;cursor:pointer;border-radius:16px;font-family:var(--disp);font-weight:700;
+       font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+       transition:transform .14s,filter .14s;padding:12px}
+  .rate button small{font-weight:600;font-size:11px;opacity:.7}
+  .rate button:active{transform:scale(.97)}
+  .rate .again{background:var(--coral-soft);color:#C7372A}
+  .rate .again:hover{filter:brightness(.97)}
+  .rate .good{background:var(--emerald-soft);color:#0A7355}
+  .rate .good:hover{filter:brightness(.97)}
+  .rate-hidden{visibility:hidden}
+
+  /* ---------- session done ---------- */
+  .done{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:40px 20px;gap:6px}
+  .done .big{font-size:64px;line-height:1}
+  .done h2{font-family:var(--disp);font-size:26px;font-weight:700;letter-spacing:-.6px;margin-top:14px}
+  .done p{color:var(--muted);font-weight:500;max-width:300px}
+  .done .recap{display:flex;gap:24px;margin:22px 0 28px}
+  .done .recap div{text-align:center}
+  .done .recap b{font-family:var(--disp);font-size:30px;font-weight:700;display:block;letter-spacing:-1px}
+  .done .recap span{font-size:12px;color:var(--muted);font-weight:600}
+
+  /* ---------- WORDS view ---------- */
+  .search-row{display:flex;gap:10px;margin:6px 0 14px}
+  .search{flex:1;display:flex;align-items:center;gap:9px;background:var(--surface);border:1px solid var(--line);
+          border-radius:14px;padding:0 14px;box-shadow:var(--shadow)}
+  .search input{border:none;outline:none;flex:1;font-family:var(--body);font-size:15px;font-weight:500;padding:13px 0;background:transparent;color:var(--ink)}
+  .search input::placeholder{color:var(--muted)}
+  .add-btn{border:none;cursor:pointer;background:var(--brand);color:#fff;border-radius:14px;width:48px;
+           font-size:24px;font-weight:300;box-shadow:0 8px 18px -6px rgba(74,58,255,.55);transition:transform .14s}
+  .add-btn:active{transform:scale(.94)}
+
+  .wlist{display:flex;flex-direction:column;gap:9px}
+  .witem{display:flex;align-items:center;gap:13px;padding:13px 15px}
+  .wdot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+  .witem .main{flex:1;min-width:0}
+  .witem .en{font-family:var(--disp);font-weight:600;font-size:16px}
+  .witem .tr{font-size:13px;color:var(--muted);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lvl{font-size:10px;font-weight:700;font-family:var(--disp);letter-spacing:.4px;padding:4px 9px;border-radius:99px;flex-shrink:0}
+  .empty{text-align:center;color:var(--muted);padding:50px 20px;font-weight:500}
+  .empty .big{font-size:44px;margin-bottom:10px}
+
+  /* ---------- PROGRESS view ---------- */
+  .hero-stat{padding:26px 22px;text-align:center;margin-bottom:12px;
+             background:linear-gradient(140deg,#fff,#F4F2FF);border:1px solid var(--line)}
+  .hero-stat .ring{width:128px;height:128px;margin:6px auto 14px;position:relative}
+  .hero-stat .ring svg{transform:rotate(-90deg)}
+  .hero-stat .ring .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .hero-stat .ring .mid b{font-family:var(--disp);font-size:34px;font-weight:700;letter-spacing:-1px;line-height:1}
+  .hero-stat .ring .mid span{font-size:11px;color:var(--muted);font-weight:600;margin-top:2px}
+  .hero-stat h3{font-family:var(--disp);font-size:18px;font-weight:600}
+  .hero-stat p{color:var(--muted);font-weight:500;font-size:13.5px;margin-top:3px}
+  .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+  /* ---------- nav ---------- */
+  nav{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.82);backdrop-filter:blur(16px);
+      border-top:1px solid var(--line);display:flex;justify-content:center;
+      padding:9px 0 calc(9px + env(safe-area-inset-bottom));z-index:40}
+  nav .inner{display:flex;gap:6px;max-width:520px;width:100%;padding:0 18px}
+  .tab{flex:1;border:none;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;
+       gap:3px;padding:6px;border-radius:12px;color:var(--muted);font-family:var(--body);font-weight:600;
+       font-size:11px;transition:color .15s}
+  .tab svg{width:23px;height:23px;stroke-width:2;fill:none;stroke:currentColor}
+  .tab.on{color:var(--brand)}
+
+  /* ---------- modal ---------- */
+  .scrim{position:fixed;inset:0;background:rgba(22,23,43,.4);backdrop-filter:blur(3px);z-index:60;
+         display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+  .scrim.open{opacity:1;pointer-events:auto}
+  .sheet{background:var(--surface);width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:22px 20px calc(26px + env(safe-area-inset-bottom));
+         transform:translateY(20px);transition:transform .25s;box-shadow:0 -10px 40px rgba(0,0,0,.2)}
+  .scrim.open .sheet{transform:translateY(0)}
+  .sheet h3{font-family:var(--disp);font-size:20px;font-weight:700;margin-bottom:4px}
+  .sheet .sub{color:var(--muted);font-size:13.5px;font-weight:500;margin-bottom:18px}
+  .field{margin-bottom:13px}
+  .field label{font-size:12px;font-weight:700;color:var(--muted);font-family:var(--disp);letter-spacing:.4px;display:block;margin-bottom:6px;text-transform:uppercase}
+  .field input{width:100%;border:1px solid var(--line);border-radius:12px;padding:13px 14px;font-family:var(--body);
+               font-size:15px;font-weight:500;outline:none;background:var(--bg);color:var(--ink)}
+  .field input:focus{border-color:var(--brand);background:#fff}
+  .sheet-btns{display:flex;gap:10px;margin-top:8px}
+  .sheet-btns button{flex:1;border:none;cursor:pointer;border-radius:13px;padding:14px;font-family:var(--disp);font-weight:700;font-size:15px}
+  .btn-ghost{background:var(--bg);color:var(--muted)}
+  .btn-primary{background:var(--brand);color:#fff}
+  .btn-primary:disabled{opacity:.5}
+
+  .fade{animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .hidden{display:none!important}
+
+  .toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);
+         color:#fff;padding:12px 20px;border-radius:99px;font-weight:600;font-size:13.5px;z-index:80;
+         opacity:0;transition:all .25s;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="mark"><span>L</span></div>
+      <div>
+        <h1>Lexio</h1>
+        <p>A2 &rarr; B1 &middot; günde 10 dakika</p>
+      </div>
+    </div>
+    <div class="streak" id="streakPill"><span class="fire">🔥</span><span id="streakNum">0</span></div>
+  </header>
+
+  <main id="view"></main>
+</div>
+
+<nav>
+  <div class="inner">
+    <button class="tab on" data-tab="today">
+      <svg viewBox="0 0 24 24"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      Bugün
+    </button>
+    <button class="tab" data-tab="words">
+      <svg viewBox="0 0 24 24"><path d="M4 5h11M4 12h16M4 19h11"/><circle cx="20" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="20" cy="19" r="1.4" fill="currentColor" stroke="none"/></svg>
+      Kelimeler
+    </button>
+    <button class="tab" data-tab="progress">
+      <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+      İlerleme
+    </button>
+  </div>
+</nav>
+
+<div class="scrim" id="scrim">
+  <div class="sheet">
+    <h3>Kendi kelimeni ekle</h3>
+    <p class="sub">Defterine yeni bir kelime kat. Yarın tekrar listende olacak.</p>
+    <div class="field"><label>İngilizce</label><input id="f-en" placeholder="örn. determined" autocomplete="off"></div>
+    <div class="field"><label>Türkçe</label><input id="f-tr" placeholder="örn. kararlı, azimli" autocomplete="off"></div>
+    <div class="field"><label>Okunuş (Türkçe harflerle) — isteğe bağlı</label><input id="f-pron" placeholder="örn. ditörmind" autocomplete="off"></div>
+    <div class="field"><label>Örnek cümle (İngilizce) — isteğe bağlı</label><input id="f-ex" placeholder="She was determined to win." autocomplete="off"></div>
+    <div class="sheet-btns">
+      <button class="btn-ghost" onclick="closeSheet()">Vazgeç</button>
+      <button class="btn-primary" id="saveWord" onclick="saveWord()">Ekle</button>
+    </div>
+  </div>
+</div>
+
+<div class="scrim" id="genScrim">
+  <div class="sheet">
+    <h3>✨ AI ile kelime üret</h3>
+    <p class="sub">1) Aşağıdaki istemi kopyala → 2) Yeni bir Claude sohbetine yapıştır → 3) Claude'un verdiği cevabı (JSON listesini) alta yapıştırıp "İçe Aktar"a bas.</p>
+    <div class="field">
+      <label>1. Bu istemi kopyala</label>
+      <textarea id="genPromptBox" readonly rows="4" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:13px 14px;font-family:var(--body);font-size:13px;font-weight:500;background:var(--bg);color:var(--ink);resize:vertical"></textarea>
+    </div>
+    <div class="field">
+      <label>2. Claude'un cevabını buraya yapıştır</label>
+      <textarea id="genPasteBox" rows="5" placeholder='[{"en":"achieve","pos":"fiil", ...}]' style="width:100%;border:1px solid var(--line);border-radius:12px;padding:13px 14px;font-family:var(--body);font-size:13px;font-weight:500;background:var(--bg);color:var(--ink);resize:vertical"></textarea>
+    </div>
+    <div class="sheet-btns">
+      <button class="btn-ghost" onclick="closeGenSheet()">Vazgeç</button>
+      <button class="btn-primary" onclick="importGenerated()">İçe Aktar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ DATA ============ */
+const DAY = 86400000;
+const BOX_DAYS = {1:1, 2:2, 3:4, 4:8, 5:16};
+const NEW_PER_SESSION = 8;
+
+const DECK_A2 = [
+  ["arrive","fiil","varmak, ulaşmak","We *arrive* at noon.","Öğlen varıyoruz.","ırayv"],
+  ["bring","fiil","getirmek","*Bring* your friend with you.","Arkadaşını da getir.","bring"],
+  ["buy","fiil","satın almak","I want to *buy* a gift.","Bir hediye almak istiyorum.","bay"],
+  ["call","fiil","aramak, telefon etmek","I'll *call* you tonight.","Bu gece seni ararım.","kool"],
+  ["carry","fiil","taşımak","Can you *carry* this bag?","Bu çantayı taşıyabilir misin?","keri"],
+  ["clean","fiil","temizlemek","I *clean* my room on Sundays.","Pazarları odamı temizlerim.","kliin"],
+  ["close","fiil","kapatmak","Please *close* the door.","Lütfen kapıyı kapat.","kloz"],
+  ["cook","fiil","yemek pişirmek","She *cooks* dinner every day.","Her gün akşam yemeği pişirir.","kuk"],
+  ["drive","fiil","araba sürmek","He *drives* to work.","İşe arabayla gider.","drayv"],
+  ["finish","fiil","bitirmek","I *finish* work at five.","İşi beşte bitiririm.","finiş"],
+  ["forget","fiil","unutmak","Don't *forget* your keys.","Anahtarlarını unutma.","fırget"],
+  ["learn","fiil","öğrenmek","I want to *learn* English.","İngilizce öğrenmek istiyorum.","lörn"],
+  ["leave","fiil","ayrılmak, çıkmak","We *leave* at eight.","Sekizde çıkıyoruz.","liiv"],
+  ["listen","fiil","dinlemek","I *listen* to music every day.","Her gün müzik dinlerim.","lisın"],
+  ["lose","fiil","kaybetmek","Don't *lose* your ticket.","Biletini kaybetme.","luuz"],
+  ["pay","fiil","ödemek","I'll *pay* the bill.","Hesabı ben öderim.","pey"],
+  ["remember","fiil","hatırlamak","I *remember* her name.","Onun adını hatırlıyorum.","rimembır"],
+  ["understand","fiil","anlamak","I don't *understand* this word.","Bu kelimeyi anlamıyorum.","andırstend"],
+  ["wait","fiil","beklemek","Please *wait* here.","Lütfen burada bekle.","veyt"],
+  ["visit","fiil","ziyaret etmek","We *visit* our family on weekends.","Hafta sonları ailemizi ziyaret ederiz.","vizit"],
+  ["angry","sıfat","kızgın, öfkeli","He was *angry* with me.","Bana kızgındı.","engri"],
+  ["beautiful","sıfat","güzel","What a *beautiful* day!","Ne güzel bir gün!","byuutıful"],
+  ["busy","sıfat","meşgul","I'm very *busy* today.","Bugün çok meşgulüm.","bizi"],
+  ["dirty","sıfat","kirli","My shoes are *dirty*.","Ayakkabılarım kirli.","dörti"],
+  ["easy","sıfat","kolay","The test was *easy*.","Sınav kolaydı.","iizi"],
+  ["expensive","sıfat","pahalı","This phone is *expensive*.","Bu telefon pahalı.","ikspensiv"],
+  ["friendly","sıfat","arkadaş canlısı","Our neighbours are *friendly*.","Komşularımız arkadaş canlısı.","frendli"],
+  ["hungry","sıfat","aç","I'm *hungry*; let's eat.","Açım, hadi yiyelim.","hangri"],
+  ["important","sıfat","önemli","This is an *important* message.","Bu önemli bir mesaj.","impoortınt"],
+  ["interesting","sıfat","ilginç","It's an *interesting* story.","İlginç bir hikâye.","intrısting"],
+  ["quiet","sıfat","sessiz, sakin","The room was very *quiet*.","Oda çok sessizdi.","kvayıt"],
+  ["ready","sıfat","hazır","Are you *ready* to go?","Gitmeye hazır mısın?","redi"],
+  ["tired","sıfat","yorgun","I feel *tired* tonight.","Bu gece yorgun hissediyorum.","tayırd"],
+  ["wrong","sıfat","yanlış","You have the *wrong* number.","Yanlış numara aradınız.","rong"],
+  ["lucky","sıfat","şanslı","You're so *lucky*!","Çok şanslısın!","laki"],
+  ["free","sıfat","boş, ücretsiz","Are you *free* tomorrow?","Yarın boş musun?","frii"],
+  ["full","sıfat","dolu, tok","The bus is *full*.","Otobüs dolu.","ful"],
+  ["airport","isim","havalimanı","We met at the *airport*.","Havalimanında buluştuk.","erpoort"],
+  ["answer","isim","cevap","I don't know the *answer*.","Cevabı bilmiyorum.","ensır"],
+  ["beach","isim","plaj, sahil","Let's go to the *beach*.","Hadi plaja gidelim.","biiç"],
+  ["breakfast","isim","kahvaltı","I have *breakfast* at seven.","Kahvaltıyı yedide yaparım.","brekfıst"],
+  ["city","isim","şehir","Istanbul is a big *city*.","İstanbul büyük bir şehir.","siti"],
+  ["country","isim","ülke","Which *country* are you from?","Hangi ülkedensin?","kantri"],
+  ["family","isim","aile","I love my *family*.","Ailemi seviyorum.","femıli"],
+  ["holiday","isim","tatil","We're on *holiday* next week.","Gelecek hafta tatildeyiz.","holıdey"],
+  ["hospital","isim","hastane","She works in a *hospital*.","Bir hastanede çalışır.","hospıtıl"],
+  ["hotel","isim","otel","Our *hotel* is near the sea.","Otelimiz denize yakın.","hotel"],
+  ["kitchen","isim","mutfak","She is in the *kitchen*.","Mutfakta.","kiçın"],
+  ["language","isim","dil","English is a useful *language*.","İngilizce faydalı bir dil.","lengviç"],
+  ["market","isim","market, pazar","I buy fruit at the *market*.","Meyveyi pazardan alırım.","maarkıt"],
+  ["meal","isim","öğün, yemek","Dinner is my favourite *meal*.","Akşam yemeği en sevdiğim öğün.","miil"],
+  ["problem","isim","sorun","We have a small *problem*.","Küçük bir sorunumuz var.","problım"],
+  ["question","isim","soru","Can I ask a *question*?","Bir soru sorabilir miyim?","kvesçın"],
+  ["ticket","isim","bilet","I bought two *tickets*.","İki bilet aldım.","tikıt"],
+  ["weather","isim","hava (durumu)","The *weather* is nice today.","Bugün hava güzel.","vedır"],
+  ["weekend","isim","hafta sonu","Have a great *weekend*!","İyi hafta sonları!","viikend"],
+  ["ask","fiil","sormak","Can I *ask* you something?","Sana bir şey sorabilir miyim?","ask"],
+  ["begin","fiil","başlamak","The film *begins* at eight.","Film sekizde başlıyor.","bigin"],
+  ["build","fiil","inşa etmek, yapmak","They want to *build* a house.","Bir ev yapmak istiyorlar.","bild"],
+  ["change","fiil","değiştirmek","I need to *change* my clothes.","Kıyafetlerimi değiştirmem gerek.","çeync"],
+  ["choose","fiil","seçmek","*Choose* one of these.","Bunlardan birini seç.","çuuz"],
+  ["enjoy","fiil","keyif almak, hoşlanmak","I *enjoy* reading.","Okumaktan keyif alırım.","incoy"],
+  ["feel","fiil","hissetmek","I *feel* great today.","Bugün harika hissediyorum.","fiil"],
+  ["hear","fiil","duymak","I can't *hear* you.","Seni duyamıyorum.","hiır"],
+  ["hope","fiil","ummak","I *hope* you're well.","Umarım iyisindir.","hoop"],
+  ["meet","fiil","tanışmak, buluşmak","Let's *meet* at noon.","Öğlen buluşalım.","miit"],
+  ["need","fiil","ihtiyaç duymak","I *need* some help.","Biraz yardıma ihtiyacım var.","niid"],
+  ["show","fiil","göstermek","*Show* me the photo.","Bana fotoğrafı göster.","şov"],
+  ["spend","fiil","harcamak; (zaman) geçirmek","I *spend* too much money.","Çok para harcıyorum.","spend"],
+  ["start","fiil","başlamak","Let's *start* now.","Hadi şimdi başlayalım.","start"],
+  ["stop","fiil","durmak, durdurmak","Please *stop* here.","Lütfen burada dur.","stop"],
+  ["try","fiil","denemek","*Try* this cake.","Bu pastayı dene.","tray"],
+  ["afraid","sıfat","korkmuş","I'm *afraid* of dogs.","Köpeklerden korkarım.","ıfreyd"],
+  ["bored","sıfat","sıkılmış","I'm *bored* at home.","Evde sıkılıyorum.","boord"],
+  ["careful","sıfat","dikkatli","Be *careful* on the road.","Yolda dikkatli ol.","kerful"],
+  ["comfortable","sıfat","rahat, konforlu","This chair is *comfortable*.","Bu sandalye rahat.","kamftıbıl"],
+  ["delicious","sıfat","lezzetli","The soup is *delicious*.","Çorba çok lezzetli.","dilişıs"],
+  ["different","sıfat","farklı","We have *different* ideas.","Farklı fikirlerimiz var.","difrınt"],
+  ["excited","sıfat","heyecanlı","I'm *excited* about the trip.","Gezi için heyecanlıyım.","iksaytıd"],
+  ["favourite","sıfat","en sevilen, favori","Blue is my *favourite* colour.","Mavi en sevdiğim renk.","feyvırıt"],
+  ["kind","sıfat","nazik, iyi kalpli","She is very *kind*.","Çok nazik biri.","kaynd"],
+  ["nice","sıfat","hoş, güzel","Have a *nice* day!","İyi günler!","nays"],
+  ["perfect","sıfat","mükemmel","The weather is *perfect*.","Hava mükemmel.","pörfıkt"],
+  ["sure","sıfat","emin","Are you *sure*?","Emin misin?","şuır"],
+  ["address","isim","adres","What's your *address*?","Adresin ne?","ıdres"],
+  ["animal","isim","hayvan","The lion is a wild *animal*.","Aslan vahşi bir hayvandır.","enımıl"],
+  ["birthday","isim","doğum günü","Happy *birthday*!","Doğum günün kutlu olsun!","bördey"],
+  ["bottle","isim","şişe","I bought a *bottle* of water.","Bir şişe su aldım.","botıl"],
+  ["bread","isim","ekmek","I eat *bread* every morning.","Her sabah ekmek yerim.","bred"],
+  ["building","isim","bina","That *building* is very tall.","O bina çok yüksek.","bilding"],
+  ["child","isim","çocuk","The *child* is sleeping.","Çocuk uyuyor.","çayld"],
+  ["clothes","isim","kıyafet, giysi","I need new *clothes*.","Yeni kıyafetlere ihtiyacım var.","kloz"],
+  ["doctor","isim","doktor","You should see a *doctor*.","Bir doktora görünmelisin.","doktır"],
+  ["evening","isim","akşam","See you this *evening*.","Bu akşam görüşürüz.","iivning"],
+  ["idea","isim","fikir","That's a good *idea*.","Bu iyi bir fikir.","aydiı"],
+  ["job","isim","iş","She has a new *job*.","Yeni bir işi var.","cob"],
+  ["letter","isim","mektup","I wrote a *letter* to my friend.","Arkadaşıma bir mektup yazdım.","letır"],
+  ["music","isim","müzik","I love *music*.","Müziği çok severim.","myuzik"],
+  ["number","isim","numara, sayı","What's your phone *number*?","Telefon numaran ne?","nambır"],
+  ["room","isim","oda","My *room* is small.","Odam küçük.","ruum"]
+];
+
+const DECK_B1 = [
+  ["achieve","fiil","başarmak, ulaşmak","She worked for years to *achieve* her dream.","Hayaline ulaşmak için yıllarca çalıştı.","ıçiiv"],
+  ["apologize","fiil","özür dilemek","He *apologized* for being late.","Geç kaldığı için özür diledi.","ıpolıcayz"],
+  ["appreciate","fiil","değerini bilmek, takdir etmek","I really *appreciate* your help.","Yardımının değerini gerçekten biliyorum.","ıpriişieyt"],
+  ["avoid","fiil","kaçınmak, sakınmak","Try to *avoid* sugary drinks.","Şekerli içeceklerden kaçınmaya çalış.","ıvoyd"],
+  ["borrow","fiil","ödünç almak","Can I *borrow* your pen?","Kalemini ödünç alabilir miyim?","borov"],
+  ["consider","fiil","göz önünde bulundurmak, düşünmek","Have you *considered* moving abroad?","Yurt dışına taşınmayı düşündün mü?","kınsidır"],
+  ["encourage","fiil","teşvik etmek, yüreklendirmek","My teacher *encouraged* me to keep trying.","Öğretmenim denemeye devam etmem için beni yüreklendirdi.","inkâriç"],
+  ["expect","fiil","beklemek, ummak","I *expect* the train to be on time.","Trenin zamanında olmasını bekliyorum.","ikspekt"],
+  ["improve","fiil","geliştirmek, iyileştirmek","Reading helps you *improve* your English.","Okumak İngilizceni geliştirmene yardım eder.","impruuv"],
+  ["manage","fiil","başarmak, idare etmek","She *managed* to finish on time.","Zamanında bitirmeyi başardı.","meniç"],
+  ["mention","fiil","bahsetmek, söz etmek","He didn't *mention* the problem.","Sorundan hiç bahsetmedi.","menşın"],
+  ["prefer","fiil","tercih etmek","I *prefer* tea to coffee.","Çayı kahveye tercih ederim.","priför"],
+  ["realize","fiil","fark etmek, farkına varmak","I didn't *realize* it was so late.","O kadar geç olduğunu fark etmemiştim.","riılayz"],
+  ["recommend","fiil","tavsiye etmek","Can you *recommend* a good book?","İyi bir kitap tavsiye edebilir misin?","rekımend"],
+  ["suggest","fiil","önermek","I *suggest* we leave early.","Erken çıkmamızı öneriyorum.","sıcest"],
+  ["admit","fiil","itiraf etmek, kabul etmek","She *admitted* that she was wrong.","Hatalı olduğunu kabul etti.","ıdmit"],
+  ["attend","fiil","katılmak","I will *attend* the meeting tomorrow.","Yarın toplantıya katılacağım.","ıtend"],
+  ["decide","fiil","karar vermek","She couldn't *decide* what to wear.","Ne giyeceğine karar veremedi.","disayd"],
+  ["explain","fiil","açıklamak","Can you *explain* this rule again?","Bu kuralı tekrar açıklayabilir misin?","ikspleyn"],
+  ["increase","fiil","artmak, artırmak","Prices *increased* last month.","Geçen ay fiyatlar arttı.","inkriis"],
+  ["reduce","fiil","azaltmak","We need to *reduce* costs.","Maliyetleri azaltmamız gerekiyor.","ridyuus"],
+  ["prevent","fiil","önlemek","Exercise can *prevent* many illnesses.","Egzersiz birçok hastalığı önleyebilir.","privent"],
+  ["provide","fiil","sağlamak","The hotel *provides* free breakfast.","Otel ücretsiz kahvaltı sağlıyor.","prıvayd"],
+  ["receive","fiil","(teslim) almak","I *received* your email yesterday.","E-postanı dün aldım.","risiiv"],
+  ["require","fiil","gerektirmek","This job *requires* good English.","Bu iş iyi İngilizce gerektiriyor.","rikvayır"],
+  ["include","fiil","içermek, dâhil etmek","Does the price *include* tax?","Fiyata vergi dâhil mi?","inkluud"],
+  ["continue","fiil","devam etmek","Let's *continue* after lunch.","Öğle yemeğinden sonra devam edelim.","kıntinyu"],
+  ["complete","fiil","tamamlamak","Please *complete* the form.","Lütfen formu tamamlayın.","kımpliit"],
+  ["compare","fiil","karşılaştırmak","*Compare* the two photos.","İki fotoğrafı karşılaştır.","kımpeer"],
+  ["develop","fiil","geliştirmek","He wants to *develop* new skills.","Yeni beceriler geliştirmek istiyor.","divelıp"],
+  ["discuss","fiil","görüşmek, tartışmak","We'll *discuss* it tomorrow.","Bunu yarın görüşeceğiz.","diskas"],
+  ["confident","sıfat","kendine güvenen, emin","She felt *confident* before the exam.","Sınavdan önce kendine güveniyordu.","konfıdınt"],
+  ["reliable","sıfat","güvenilir","He's a *reliable* friend; he never lets me down.","Güvenilir bir dost; beni hiç yüzüstü bırakmaz.","rilayıbıl"],
+  ["available","sıfat","müsait, mevcut","Is this table *available*?","Bu masa müsait mi?","ıveylıbıl"],
+  ["common","sıfat","yaygın, ortak","It's a *common* mistake.","Yaygın bir hata.","komın"],
+  ["aware","sıfat","farkında","Are you *aware* of the risks?","Risklerin farkında mısın?","ıveer"],
+  ["cheap","sıfat","ucuz","This phone is quite *cheap*.","Bu telefon oldukça ucuz.","çiip"],
+  ["dangerous","sıfat","tehlikeli","Swimming here is *dangerous*.","Burada yüzmek tehlikeli.","deyncırıs"],
+  ["difficult","sıfat","zor","It's a *difficult* decision.","Zor bir karar.","difıkılt"],
+  ["enough","sıfat","yeterli","We don't have *enough* time.","Yeterli zamanımız yok.","inaf"],
+  ["famous","sıfat","ünlü","She's a *famous* singer.","O ünlü bir şarkıcı.","feymıs"],
+  ["patient","sıfat","sabırlı","Be *patient*; it takes time.","Sabırlı ol; zaman alır.","peyşınt"],
+  ["polite","sıfat","kibar, nazik","He's always very *polite*.","Her zaman çok kibardır.","pılayt"],
+  ["proud","sıfat","gururlu","I'm *proud* of you.","Seninle gurur duyuyorum.","praud"],
+  ["serious","sıfat","ciddi","This is a *serious* problem.","Bu ciddi bir sorun.","siriıs"],
+  ["strange","sıfat","tuhaf, garip","I heard a *strange* noise.","Tuhaf bir ses duydum.","streync"],
+  ["advantage","isim","avantaj, üstünlük","Speaking English is a big *advantage*.","İngilizce konuşmak büyük bir avantaj.","ıdvantiç"],
+  ["benefit","isim","fayda, yarar","Exercise has many *benefits*.","Egzersizin birçok faydası var.","benıfit"],
+  ["decision","isim","karar","It was a difficult *decision*.","Zor bir karardı.","disijın"],
+  ["environment","isim","çevre, ortam","We must protect the *environment*.","Çevreyi korumalıyız.","invayrınmınt"],
+  ["opportunity","isim","fırsat","This is a great *opportunity* to learn.","Bu öğrenmek için harika bir fırsat.","opırtuunıti"],
+  ["progress","isim","ilerleme, gelişme","You're making good *progress*.","İyi ilerleme kaydediyorsun.","progres"],
+  ["purpose","isim","amaç, gaye","What's the *purpose* of this meeting?","Bu toplantının amacı ne?","pörpıs"],
+  ["relationship","isim","ilişki","They have a close *relationship*.","Yakın bir ilişkileri var.","rileyşınşip"],
+  ["solution","isim","çözüm","We need a quick *solution*.","Hızlı bir çözüme ihtiyacımız var.","sıluuşın"],
+  ["effort","isim","çaba, gayret","It takes a lot of *effort* to learn a language.","Bir dil öğrenmek çok çaba ister.","efırt"],
+  ["advice","isim","tavsiye, öğüt","Can I give you some *advice*?","Sana biraz tavsiye verebilir miyim?","ıdvays"],
+  ["attention","isim","dikkat","Pay *attention* to the road.","Yola dikkat et.","ıtenşın"],
+  ["choice","isim","seçim","It was the right *choice*.","Doğru seçimdi.","çoys"],
+  ["chance","isim","şans, fırsat","Give me one more *chance*.","Bana bir şans daha ver.","çens"],
+  ["experience","isim","deneyim, tecrübe","She has years of *experience*.","Yıllarca deneyimi var.","ikspiriıns"],
+  ["knowledge","isim","bilgi","He has deep *knowledge* of history.","Tarih konusunda derin bilgisi var.","nolic"],
+  ["meaning","isim","anlam","What's the *meaning* of this word?","Bu kelimenin anlamı ne?","miining"],
+  ["mistake","isim","hata","Everyone makes *mistakes*.","Herkes hata yapar.","misteyk"],
+  ["reason","isim","sebep, neden","There's no *reason* to worry.","Endişelenmek için bir sebep yok.","riizın"],
+  ["result","isim","sonuç","The *result* surprised everyone.","Sonuç herkesi şaşırttı.","rizalt"],
+  ["success","isim","başarı","Hard work leads to *success*.","Sıkı çalışma başarıya götürür.","sıkses"],
+  ["habit","isim","alışkanlık","Reading is a good *habit*.","Okumak iyi bir alışkanlıktır.","hebıt"],
+  ["although","bağlaç","-e rağmen, gerçi","*Although* it was raining, we went out.","Yağmur yağmasına rağmen dışarı çıktık.","oldoo"],
+  ["however","bağlaç","ancak, yine de","I was tired; *however*, I kept working.","Yorgundum; yine de çalışmaya devam ettim.","havevır"],
+  ["instead","zarf","onun yerine","Let's walk *instead* of driving.","Araba sürmek yerine yürüyelim.","insted"],
+  ["therefore","zarf","bu yüzden, dolayısıyla","It was late; *therefore*, we left.","Geç olmuştu, bu yüzden ayrıldık.","deırfor"],
+  ["give up","deyim","pes etmek, vazgeçmek","Don't *give up* so easily!","Bu kadar kolay pes etme!","giv ap"],
+  ["look forward to","deyim","dört gözle beklemek","I *look forward to* the weekend.","Hafta sonunu dört gözle bekliyorum.","luk forvırd tu"],
+  ["set up","deyim","kurmak, oluşturmak","He *set up* his own business.","Kendi işini kurdu.","set ap"]
+];
+
+/* build id from english word */
+const toId = s => "w_" + s.toLowerCase().replace(/[^a-z]+/g,"_");
+
+/* ============ STATE ============ */
+let S = { rev:{}, custom:[], generated:[], level:"A2", streak:0, lastStudy:null, totalReviews:0, correct:0 };
+let session = null;
+let curTab = "today";
+
+const DECKS = {A2:DECK_A2, B1:DECK_B1};
+function activeDeck(){ return DECKS[S.level] || DECK_A2; }
+
+function allWords(){
+  const lv = S.level;
+  const base = activeDeck().map(d=>({id:lv.toLowerCase()+"_"+toId(d[0]),en:d[0],pos:d[1],tr:d[2],ex:d[3],exTr:d[4],pron:d[5],custom:false}));
+  const gen  = (S.generated||[]).filter(g=>(g.level||"B1")===lv).map(g=>({...g,custom:false}));
+  const cust = S.custom.map(c=>({...c,custom:true}));
+  return [...base,...gen,...cust];
+}
+function unseenCount(){ return allWords().filter(w=>isNew(w.id)).length; }
+function todayStr(){ const d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+function getState(id){ return S.rev[id]; }
+function isDue(id){ const st=S.rev[id]; return st && st.box>=1 && st.due<=Date.now(); }
+function isNew(id){ return !S.rev[id]; }
+
+/* ============ STORAGE ============
+   Tarayıcının kendi kalıcı hafızası olan localStorage kullanılıyor.
+   Bu, Claude'un artifact ortamına özel değil; her tarayıcıda (GitHub Pages,
+   telefonda dosya olarak açma vs.) aynı şekilde çalışır. */
+async function load(){
+  try{
+    const raw = localStorage.getItem("lexio:v1");
+    if(raw){ S = Object.assign(S, JSON.parse(raw)); }
+  }catch(e){ console.warn("veri okunamadı, temiz başlanıyor", e); }
+}
+async function save(){
+  try{ localStorage.setItem("lexio:v1", JSON.stringify(S)); }
+  catch(e){ console.warn("kaydedilemedi", e); }
+}
+
+/* ============ AI WORD GENERATION (kopyala-yapıştır ile) ============
+   Not: Bu uygulama artık Anthropic sunucusuna doğrudan istek ATMIYOR.
+   Çünkü o istek için gereken API anahtarı sadece Claude'un kendi artifact
+   ortamında (arka planda, senden gizli şekilde) sağlanıyordu. GitHub Pages
+   gibi normal bir adreste böyle bir anahtar yok — ya isteğe koyup herkese
+   açık hâle getirmek (güvensiz) ya da hiç çalışmayan bir buton bırakmak
+   gerekirdi. Bunun yerine: hazır istem panoya kopyalanıyor, sen onu
+   Claude'a yapıştırıp cevabı alıyorsun, cevabı geri buraya yapıştırınca
+   kelimeler otomatik listene ekleniyor. */
+function buildGenPrompt(n){
+  const have = allWords().map(w=>w.en.toLowerCase());
+  const avoid = have.slice(-110).join(", ");
+  const lvlText = S.level==="B1" ? "CEFR B1 (orta) seviyesinde"
+                : "CEFR A2 (temel) seviyesinde, günlük hayatta sık kullanılan basit";
+  return `Sen, İngilizce öğrenen bir Türk için kelime hazırlayan bir uzmansın. ${lvlText} ${n} İngilizce kelime/öbek üret. Seviyeyi sıkı tut: seçtiğim seviyenin üstünde zor kelimeler verme.
+Kurallar:
+- Şu kelimeleri ASLA tekrar etme: ${avoid}
+- Fiil, sıfat, isim, zarf ve birkaç phrasal verb/deyim karışık olsun.
+- Her madde için: en (İngilizce kelime), pos (Türü; sadece şunlardan biri: fiil, sıfat, isim, zarf, bağlaç, edat, deyim), tr (kısa Türkçe anlam), pron (kelimenin Türk alfabesiyle yaklaşık okunuşu, örn. "achieve" için "ıçiiv"), ex (doğal bir İngilizce örnek cümle; hedef kelimeyi *yıldız* içine al), exTr (cümlenin akıcı Türkçesi).
+SADECE şu formatta bir JSON dizisi döndür, başka hiçbir açıklama, başlık veya markdown yazma:
+[{"en":"","pos":"","tr":"","pron":"","ex":"","exTr":""}]`;
+}
+
+async function copyGenPrompt(){
+  const prompt = buildGenPrompt(10);
+  const box = document.getElementById("genPromptBox");
+  if(box) box.value = prompt;
+  try{
+    await navigator.clipboard.writeText(prompt);
+    toast("İstem kopyalandı — Claude'a yapıştır 📋");
+  }catch(e){
+    toast("Otomatik kopyalanamadı — aşağıdaki kutudan elle seç ve kopyala");
+  }
+  openGenSheet();
+}
+
+function openGenSheet(){ document.getElementById("genScrim").classList.add("open"); }
+function closeGenSheet(){
+  document.getElementById("genScrim").classList.remove("open");
+  document.getElementById("genPasteBox").value = "";
+}
+
+function importGenerated(){
+  const raw = document.getElementById("genPasteBox").value.trim();
+  if(!raw){ toast("Önce Claude'un cevabını yapıştır"); return; }
+  let text = raw.replace(/```json|```/g,"").trim();
+  const a=text.indexOf("["), b=text.lastIndexOf("]");
+  if(a>=0 && b>a) text = text.slice(a, b+1);
+  let arr;
+  try{ arr = JSON.parse(text); }
+  catch(e){ toast("Bu metin geçerli bir JSON listesi değil, tekrar kontrol et"); return; }
+  const existing = new Set(allWords().map(w=>w.en.toLowerCase()));
+  let added=0;
+  (arr||[]).forEach(o=>{
+    if(!o || !o.en || !o.tr) return;
+    const key = String(o.en).toLowerCase().trim();
+    if(existing.has(key)) return;
+    existing.add(key);
+    S.generated.push({
+      id: toId(o.en)+"_g"+Date.now()+"_"+added,
+      level: S.level,
+      en: String(o.en).trim(),
+      pos: String(o.pos||"kelime").trim(),
+      tr: String(o.tr).trim(),
+      pron: String(o.pron||"").trim(),
+      ex: String(o.ex||"").trim(),
+      exTr: String(o.exTr||"").trim()
+    });
+    added++;
+  });
+  if(added>0){
+    save();
+    toast(added+" yeni kelime eklendi ✨");
+    closeGenSheet();
+    render();
+  } else {
+    toast("Eklenecek yeni kelime bulunamadı (hepsi zaten listende olabilir)");
+  }
+}
+
+/* ============ SESSION ============ */
+function buildQueue(){
+  const words = allWords();
+  const due = words.filter(w=>isDue(w.id));
+  const fresh = words.filter(w=>isNew(w.id)).slice(0, NEW_PER_SESSION);
+  let q = [...due, ...fresh];
+  // shuffle
+  for(let i=q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q[i],q[j]]=[q[j],q[i]];}
+  return q;
+}
+function startSession(){
+  const q = buildQueue();
+  if(!q.length) return;
+  session = { queue:q, idx:0, flipped:false, correct:0, total:q.length };
+  render();
+}
+function answer(known){
+  const w = session.queue[session.idx];
+  let st = S.rev[w.id] || {box:1, due:Date.now()};
+  if(known){
+    st.box = Math.min(5, st.box+1);
+    session.correct++;
+    S.correct++;
+  }else{
+    st.box = 1;
+  }
+  st.due = Date.now() + BOX_DAYS[st.box]*DAY;
+  S.rev[w.id] = st;
+  S.totalReviews++;
+  // streak
+  const t = todayStr();
+  if(S.lastStudy !== t){
+    const y = new Date(Date.now()-DAY);
+    const yStr = y.getFullYear()+"-"+(y.getMonth()+1)+"-"+y.getDate();
+    S.streak = (S.lastStudy === yStr) ? S.streak+1 : 1;
+    S.lastStudy = t;
+  }
+  save();
+  session.idx++;
+  session.flipped = false;
+  render();
+}
+
+/* ============ RENDER ============ */
+const view = document.getElementById("view");
+
+function render(){
+  document.getElementById("streakNum").textContent = S.streak;
+  document.getElementById("streakPill").classList.toggle("dim", S.lastStudy!==todayStr());
+  if(session){ renderStudy(); return; }
+  if(curTab==="today") renderToday();
+  else if(curTab==="words") renderWords();
+  else renderProgress();
+}
+
+function renderToday(){
+  const words = allWords();
+  const dueCount = words.filter(w=>isDue(w.id)).length;
+  const newCount = Math.min(NEW_PER_SESSION, words.filter(w=>isNew(w.id)).length);
+  const total = dueCount + newCount;
+  const hour = new Date().getHours();
+  const greet = hour<6?"İyi geceler":hour<12?"Günaydın":hour<18?"İyi günler":"İyi akşamlar";
+
+  // distribution across boxes (1..5) + new
+  const dist = [0,0,0,0,0]; let newW=0, mastered=0;
+  words.forEach(w=>{ const st=S.rev[w.id]; if(!st){newW++;} else {dist[st.box-1]++; if(st.box===5)mastered++;} });
+  const maxD = Math.max(1,...dist,newW);
+  const colors = ["var(--coral)","var(--amber)","#8B7BFF","var(--brand)","var(--emerald)"];
+  const labels = ["Taze","Tanıdık","Pekişen","Sağlam","Ezberlendi"];
+
+  view.innerHTML = `
+  <div class="fade">
+    <div class="hello">
+      <h2>${greet} 👋</h2>
+      <p>${total>0 ? `Bugün <b>${total} kelime</b> seni bekliyor.` : "Bugünlük her şey hazır. Harika gidiyorsun!"}</p>
+    </div>
+
+    <div class="seg-cap">Hangi seviyedesin? İstediğin an değiştir.</div>
+    <div class="seg">
+      <button class="${S.level==='A2'?'on':''}" onclick="setLevel('A2')">A2<small>temel</small></button>
+      <button class="${S.level==='B1'?'on':''}" onclick="setLevel('B1')">B1<small>orta</small></button>
+    </div>
+
+    <div class="deck-cta">
+      <div class="eyebrow">Bugünün destesi</div>
+      <div class="deck-num">${total}</div>
+      <div class="deck-sub">${total===0?"tekrar yok 🎉":"kelime hazır"}</div>
+      <div class="deck-split">
+        <div class="pill">🔁 ${dueCount} tekrar</div>
+        <div class="pill">✨ ${newCount} yeni</div>
+      </div>
+      ${total>0
+          ? `<button class="start-btn" onclick="startSession()">Çalışmaya başla →</button>`
+          : `<button class="start-btn" onclick="copyGenPrompt()">✨ Yapay zekâ ile yeni kelime üret</button>`}
+    </div>
+
+    <div style="text-align:center;margin-top:12px">
+      <button onclick="copyGenPrompt()" style="border:none;background:none;cursor:pointer;color:var(--brand);font-family:var(--disp);font-weight:600;font-size:13.5px;padding:6px">
+        ✨ AI ile 10 yeni kelime üret
+      </button>
+      <div style="font-size:11px;color:var(--muted);font-weight:500;margin-top:2px">istem panoya kopyalanır, Claude'a yapıştırırsın</div>
+    </div>
+
+    <div class="row2">
+      <div class="card stat">
+        <span class="ic">📚</span>
+        <div class="k">${words.length}</div>
+        <div class="l">${S.level} seviyesi</div>
+      </div>
+      <div class="card stat">
+        <span class="ic">🏆</span>
+        <div class="k">${mastered}</div>
+        <div class="l">Ezberlenen</div>
+      </div>
+    </div>
+
+    <div class="card pipe">
+      <div class="pipe-head">
+        <h3>Hafıza hattı</h3>
+        <span>kelimeler yolun neresinde</span>
+      </div>
+      <div class="boxes">
+        <div class="boxcol">
+          <div class="bar" style="height:${Math.round(newW/maxD*78)+6}px;background:var(--line)">
+            <b style="color:var(--muted)">${newW||""}</b>
+          </div>
+          <small>Yeni</small>
+        </div>
+        ${dist.map((n,i)=>`
+        <div class="boxcol">
+          <div class="bar" style="height:${Math.round(n/maxD*78)+6}px;background:${colors[i]}">
+            <b>${n||""}</b>
+          </div>
+          <small>${labels[i]}</small>
+        </div>`).join("")}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderStudy(){
+  if(session.idx >= session.queue.length){ renderDone(); return; }
+  const w = session.queue[session.idx];
+  const st = S.rev[w.id];
+  const boxLabel = st ? `Kutu ${st.box}/5` : "✨ Yeni kelime";
+  const exHtml = w.ex ? w.ex.replace(/\*([^*]+)\*/g, "<em>$1</em>") : "";
+  const pct = Math.round(session.idx/session.total*100);
+
+  view.innerHTML = `
+  <div class="study fade">
+    <div class="study-top">
+      <button class="icon-btn" onclick="quitSession()">✕</button>
+      <div class="progress"><i style="width:${pct}%"></i></div>
+      <div class="count">${session.idx+1}/${session.total}</div>
+    </div>
+
+    <div class="flip ${session.flipped?'flipped':''}" id="flip" onclick="flipCard()">
+      <div class="flip-inner">
+        <div class="face front">
+          <div class="face-top">
+            <span class="pos">${w.pos}</span>
+            <span class="boxtag">${boxLabel}</span>
+          </div>
+          <div class="front-mid">
+            <div class="word">${w.en}</div>
+            ${w.pron?`<div class="pron">🔊 ${w.pron}</div>`:""}
+          </div>
+          <div class="hint"><span class="tapdot"></span> anlamı görmek için dokun</div>
+        </div>
+        <div class="face back">
+          <div class="face-top">
+            <span class="pos">${w.pos}</span>
+            <span class="boxtag">${boxLabel}</span>
+          </div>
+          <div class="word-sm">${w.en}${w.pron?` &middot; 🔊 ${w.pron}`:""}</div>
+          <div class="tr">${w.tr}</div>
+          ${exHtml?`<div class="ex"><div class="en">${exHtml}</div>${w.exTr?`<div class="tr2">${w.exTr}</div>`:""}</div>`:`<div class="ex" style="border:none"></div>`}
+        </div>
+      </div>
+    </div>
+
+    <div class="rate ${session.flipped?'':'rate-hidden'}">
+      <button class="again" onclick="answer(false)">Hatırlamadım<small>yarın tekrar</small></button>
+      <button class="good" onclick="answer(true)">Biliyordum<small>sonra görüşürüz</small></button>
+    </div>
+  </div>`;
+}
+
+function renderDone(){
+  const acc = session.total ? Math.round(session.correct/session.total*100) : 0;
+  const msg = acc>=80?"Müthiş bir tur oldu!":acc>=50?"İyi iş çıkardın!":"Tekrar her şeydir, devam et!";
+  view.innerHTML = `
+  <div class="done fade">
+    <div class="big">${acc>=80?"🎉":acc>=50?"💪":"🌱"}</div>
+    <h2>${msg}</h2>
+    <p>Bugünün destesini bitirdin. Beyin, az ve sık tekrarla en iyi öğrenir.</p>
+    <div class="recap">
+      <div><b>${session.total}</b><span>kelime</span></div>
+      <div><b style="color:var(--emerald)">${session.correct}</b><span>bildin</span></div>
+      <div><b style="color:var(--brand)">${acc}%</b><span>isabet</span></div>
+    </div>
+    <button class="start-btn" style="max-width:240px;box-shadow:0 8px 20px -6px rgba(74,58,255,.5);background:var(--brand);color:#fff" onclick="endSession()">Tamam</button>
+  </div>`;
+  session = null; // session ended; button just re-renders today
+}
+
+function renderWords(){
+  const q = (document.getElementById("searchInput")?.value || "").toLowerCase().trim();
+  let words = allWords();
+  if(q) words = words.filter(w=>w.en.toLowerCase().includes(q)||w.tr.toLowerCase().includes(q));
+  // sort: due first, then by box, then new
+  words.sort((a,b)=>{
+    const sa=S.rev[a.id], sb=S.rev[b.id];
+    const ba = sa?sa.box:0, bb=sb?sb.box:0;
+    return ba-bb || a.en.localeCompare(b.en);
+  });
+  const colors = ["var(--muted)","var(--coral)","var(--amber)","#8B7BFF","var(--brand)","var(--emerald)"];
+  const lvlBg = ["#EEF0F7","var(--coral-soft)","var(--amber-soft)","#EFEBFF","var(--brand-soft)","var(--emerald-soft)"];
+  const lvlTx = ["var(--muted)","#C7372A","#9A6A0E","#5B4BD6","var(--brand-ink)","#0A7355"];
+  const lvlName = ["YENİ","KUTU 1","KUTU 2","KUTU 3","KUTU 4","EZBER"];
+
+  view.innerHTML = `
+  <div class="fade">
+    <div class="search-row">
+      <div class="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="searchInput" placeholder="Kelime ara..." oninput="renderWords()" value="${q.replace(/"/g,'&quot;')}">
+      </div>
+      <button class="add-btn" onclick="openSheet()">+</button>
+    </div>
+    <div class="wlist">
+      ${words.length? words.map(w=>{
+        const b = S.rev[w.id]?S.rev[w.id].box:0;
+        return `<div class="card witem">
+          <div class="wdot" style="background:${colors[b]}"></div>
+          <div class="main">
+            <div class="en">${w.en} ${w.custom?'<span style="font-size:11px;color:var(--brand)">•</span>':''}</div>
+            <div class="tr">${w.tr}</div>
+          </div>
+          <span class="lvl" style="background:${lvlBg[b]};color:${lvlTx[b]}">${lvlName[b]}</span>
+        </div>`;
+      }).join("") : `<div class="empty"><div class="big">🔍</div>"${q}" bulunamadı.<br>Kendi kelimen olarak ekleyebilirsin.</div>`}
+    </div>
+  </div>`;
+}
+
+function renderProgress(){
+  const words = allWords();
+  let mastered=0, learning=0, fresh=0;
+  words.forEach(w=>{const st=S.rev[w.id]; if(!st)fresh++; else if(st.box===5)mastered++; else learning++;});
+  const total = words.length;
+  const pct = total?Math.round(mastered/total*100):0;
+  const acc = S.totalReviews?Math.round(S.correct/S.totalReviews*100):0;
+  const C=2*Math.PI*54, off=C*(1-pct/100);
+
+  view.innerHTML = `
+  <div class="fade">
+    <div class="card hero-stat">
+      <div class="ring">
+        <svg width="128" height="128">
+          <circle cx="64" cy="64" r="54" fill="none" stroke="var(--line)" stroke-width="12"/>
+          <circle cx="64" cy="64" r="54" fill="none" stroke="var(--brand)" stroke-width="12"
+                  stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${off}"
+                  style="transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)"/>
+        </svg>
+        <div class="mid"><b>${pct}%</b><span>ezberlendi</span></div>
+      </div>
+      <h3>${mastered} / ${total} kelime sende</h3>
+      <p>${pct<25?"Daha yolun başındasın — her tekrar sayılıyor.":pct<60?"Güzel ilerliyorsun, ritmi koru.":pct<90?"Çok az kaldı, harikasın!":"Neredeyse hepsini fethettin!"}</p>
+    </div>
+
+    <div class="pgrid">
+      <div class="card stat"><span class="ic">🔥</span><div class="k">${S.streak}</div><div class="l">Günlük seri</div></div>
+      <div class="card stat"><span class="ic">🎯</span><div class="k">${acc}%</div><div class="l">Genel isabet</div></div>
+      <div class="card stat"><span class="ic">🔁</span><div class="k">${S.totalReviews}</div><div class="l">Toplam tekrar</div></div>
+      <div class="card stat"><span class="ic">🌱</span><div class="k">${learning}</div><div class="l">Öğreniliyor</div></div>
+    </div>
+
+    <div class="card pipe" style="margin-top:12px">
+      <div class="pipe-head"><h3>Nasıl çalışır?</h3></div>
+      <p style="font-size:13.5px;color:var(--muted);font-weight:500;line-height:1.6">
+        Lexio <b style="color:var(--ink)">aralıklı tekrar</b> (Leitner) yöntemini kullanır.
+        Bildiğin kelime bir üst kutuya çıkar ve <b style="color:var(--ink)">daha seyrek</b> sorulur
+        (1, 2, 4, 8, 16 gün sonra). Hatırlamadığın kelime 1. kutuya döner ve yarın yeniden karşına gelir.
+        Böylece tam unutmak üzereyken tekrar edersin — beynin en verimli öğrendiği an.
+      </p>
+    </div>
+
+    <button class="start-btn" style="background:var(--surface);color:var(--coral);border:1px solid var(--line);box-shadow:var(--shadow);margin-top:14px;font-size:14px" onclick="resetAll()">Tüm ilerlemeyi sıfırla</button>
+  </div>`;
+}
+
+/* ============ ACTIONS ============ */
+function flipCard(){
+  if(!session || session.flipped) return;
+  session.flipped=true;
+  document.getElementById("flip").classList.add("flipped");
+  document.querySelector(".rate").classList.remove("rate-hidden");
+}
+function setLevel(l){
+  if(S.level===l) return;
+  S.level=l; session=null; save(); render();
+  toast(l+" seviyesine geçtin");
+}
+function quitSession(){ session=null; render(); }
+function endSession(){ session=null; curTab="today"; setTab("today"); render(); }
+
+function openSheet(){ document.getElementById("scrim").classList.add("open"); setTimeout(()=>document.getElementById("f-en").focus(),250); }
+function closeSheet(){ document.getElementById("scrim").classList.remove("open"); ["f-en","f-tr","f-pron","f-ex"].forEach(i=>document.getElementById(i).value=""); }
+async function saveWord(){
+  const en=document.getElementById("f-en").value.trim();
+  const tr=document.getElementById("f-tr").value.trim();
+  const pron=document.getElementById("f-pron").value.trim();
+  const ex=document.getElementById("f-ex").value.trim();
+  if(!en||!tr){ toast("İngilizce ve Türkçe alanları gerekli"); return; }
+  const id = toId(en)+"_c"+Date.now();
+  S.custom.push({id,en,pos:"kelimem",tr,pron,ex,exTr:""});
+  await save();
+  closeSheet();
+  toast("“"+en+"” eklendi ✓");
+  render();
+}
+async function resetAll(){
+  if(!confirm("Tüm ilerleme, seri ve eklediğin kelimeler silinecek. Emin misin?")) return;
+  S = { rev:{}, custom:[], generated:[], level:S.level||"A2", streak:0, lastStudy:null, totalReviews:0, correct:0 };
+  await save();
+  curTab="today"; setTab("today"); render();
+  toast("Sıfırlandı");
+}
+
+let toastT;
+function toast(msg){
+  const el=document.getElementById("toast"); el.textContent=msg; el.classList.add("show");
+  clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("show"),2200);
+}
+
+function setTab(t){
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on", b.dataset.tab===t));
+}
+document.querySelectorAll(".tab").forEach(b=>{
+  b.onclick=()=>{ session=null; curTab=b.dataset.tab; setTab(curTab); render(); };
+});
+document.getElementById("scrim").onclick=e=>{ if(e.target.id==="scrim") closeSheet(); };
+document.getElementById("genScrim").onclick=e=>{ if(e.target.id==="genScrim") closeGenSheet(); };
+
+/* ============ BOOT ============ */
+(async function(){
+  await load();
+  if(!DECKS[S.level]) S.level="A2";
+  render();
+  // Otomatik üretim kapalı: yapay zekâ yalnızca sen "üret" deyince çalışır (token harcamaz)
+})();
+
+/* ============ SERVICE WORKER KAYDI ============
+   Sadece gerçek bir web adresinden (https:// veya localhost) açıldığında çalışır.
+   file:// ile doğrudan açarsan tarayıcı güvenlik nedeniyle bunu reddeder; hata
+   vermez, sessizce atlanır — uygulamanın geri kalanını etkilemez. */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch((err) => {
+      console.warn("Service Worker kaydedilemedi (muhtemelen file:// ile açıldı):", err);
+    });
+  });
+}
+</script>
